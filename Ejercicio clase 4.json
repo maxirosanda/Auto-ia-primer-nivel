@@ -1,0 +1,143 @@
+{
+  "name": "ejercicio clase maxi",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "b9adb521-1161-4538-ad0f-17b147bc63d7",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -480,
+        128
+      ],
+      "id": "dcb6248b-fd36-4ef9-831e-ab18b84a2987",
+      "name": "Webhook",
+      "webhookId": "b9adb521-1161-4538-ad0f-17b147bc63d7"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6cba984b-9632-4c43-8294-6cb7ff846e3c",
+              "leftValue": "={{ $json.body.email }}",
+              "rightValue": "@",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -224,
+        128
+      ],
+      "id": "ff9951b5-1c99-44d8-a68a-6d0e813588e7",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.body.email }}",
+        "subject": "prueba",
+        "message": "={{ $json.body.text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3bb0893d-7462-419f-97b6-724979d6de9a",
+      "name": "Send a message",
+      "webhookId": "507cd8b3-6aeb-4bf1-b71a-e78ce128a254",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "FNOoyxpr00r7e1lv",
+          "name": "Gmail account Maxi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "maxirosanda@gmail.com",
+        "subject": "error al enviar el email",
+        "message": "={{ $json.body.email }}{{ $json.body.text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        224
+      ],
+      "id": "1f469c28-9234-4518-b332-0c73e2e39c50",
+      "name": "Send a message1",
+      "webhookId": "4f06d79d-4be6-4438-bc99-ad808d850bcf",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "FNOoyxpr00r7e1lv",
+          "name": "Gmail account Maxi"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4befc5e6-45c9-496c-9538-cf9894dd74e6",
+  "meta": {
+    "instanceId": "30eb1b7fe84ed018e13d11e8a0c8049a3f8ec7accde34f25e6aaa96cdf62b99a"
+  },
+  "id": "a5b6i31W6USINGub",
+  "tags": []
+}
