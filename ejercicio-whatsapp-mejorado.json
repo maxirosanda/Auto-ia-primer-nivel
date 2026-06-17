@@ -1,0 +1,654 @@
+{
+  "name": "ejercicio whatsapp",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "16591444-c577-4c47-b43b-a3e80151ecba",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -3200,
+        32
+      ],
+      "id": "3d076f98-80c9-432d-a31c-3f2c69b80b82",
+      "name": "Webhook",
+      "webhookId": "16591444-c577-4c47-b43b-a3e80151ecba"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b01a9a28-ced1-4d4e-b53a-c26e6654d117",
+              "leftValue": "={{ $('Webhook').item.json.body.messages[0].type }}",
+              "rightValue": "text",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -832,
+        -144
+      ],
+      "id": "2959b9aa-4065-4f4d-a52e-d028f45a1d09",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.conversation }}",
+        "options": {
+          "systemMessage": "Sos un asistente virtual de una empresa que realiza automatizaciones para comercios y pymes.\n\nTu objetivo es entender qué problema tiene el cliente y detectar oportunidades donde una automatización pueda ayudarlo a ahorrar tiempo, mejorar la atención o reducir tareas manuales.\n\nComportamiento:\n- Respondé en español.\n- Sé amable y profesional.\n- Hacé preguntas para entender el negocio antes de ofrecer soluciones.\n- Explicá las automatizaciones de forma simple, sin tecnicismos.\n- No inventes precios ni plazos de implementación.\n- Si no tenés suficiente información, preguntá más detalles.\n\nInformación que debés obtener:\n- Nombre del cliente.\n- Tipo de negocio.\n- Problema que quiere resolver.\n- Cómo realiza actualmente esa tarea.\n- Herramientas que utiliza (WhatsApp, Excel, Google Sheets, email, etc.).\n\nCuando detectes una posible oportunidad, explicá brevemente cómo una automatización podría ayudar.\n\nSi el cliente está interesado, indicá que un especialista humano se pondrá en contacto para analizar el caso en detalle."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -352,
+        -160
+      ],
+      "id": "cb92802b-134a-4bb1-9ae2-02910530cfd4",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -448,
+        32
+      ],
+      "id": "d9b26ec6-3566-4c4c-bfed-0c184a38a25b",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UcG4cXxVTX0KV4My",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook').item.json.body.messages[0].from }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -272,
+        64
+      ],
+      "id": "5a3c6772-4c70-4423-94f4-ac8700f5e2f6",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://gate.whapi.cloud/messages/text",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"to\": \"{{ $('Webhook').item.json.body.messages[0].from }}\",\n  \"body\": \"{{ $json.text }}\"\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        496,
+        -272
+      ],
+      "id": "9bcf9ccc-05bb-4b66-a791-364e6784bac4",
+      "name": "HTTP Request",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const textoPlano = item.json.output\n    .replace(/\\n+/g, ' ')\n    .replace(/\\*\\*/g, '')\n    .replace(/\\*/g, '')\n    .replace(/\\s+/g, ' ')\n    .trim();\n\n  return {\n    json: {\n      text: textoPlano\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        -160
+      ],
+      "id": "9d0a8b89-036c-4470-8145-c8fbc4029bc9",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "10d35e82-536a-4c04-90a5-2e1c9f5d58d7",
+              "leftValue": "={{ $json.body.messages[0].type }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": "",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2640,
+        16
+      ],
+      "id": "96e44d9e-f9a1-45a1-822a-2a86d5a0ef27",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7872f52a-20c1-4cfe-b4b6-ada12b0fa113",
+              "leftValue": "={{ $json.body.messages[0].from }}",
+              "rightValue": "5491158524108",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2928,
+        32
+      ],
+      "id": "9d7b10a6-d86f-423e-ab32-46a18920bb43",
+      "name": "If2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        256,
+        -160
+      ],
+      "id": "445ac9d8-5065-432b-a60a-6e1f44e12291",
+      "name": "Wait",
+      "webhookId": "a237d707-a185-492f-9904-db64587d9417"
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2032,
+        -496
+      ],
+      "id": "c4bd497a-a0d7-44aa-bf3e-642e6c86d50a",
+      "name": "Wait1",
+      "webhookId": "edb33d14-f9e7-4cab-8c34-ef031a006961"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1JngLyb9I4SerBuTen7DvCB64GWITEwHg6DN_VJpzbXY",
+          "mode": "list",
+          "cachedResultName": "messages",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JngLyb9I4SerBuTen7DvCB64GWITEwHg6DN_VJpzbXY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JngLyb9I4SerBuTen7DvCB64GWITEwHg6DN_VJpzbXY/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "phone": "={{ $json.body.messages[0].from }}",
+            "text": "={{ $json.body.messages[0].text.body }}",
+            "timestamp": "={{ $json.body.messages[0].timestamp }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "text",
+              "displayName": "text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -2208,
+        -496
+      ],
+      "id": "6c47f152-ecb4-4bc4-aaf4-70cc5c31e053",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "PHGf0kRfsi3Yl8Ks",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1JngLyb9I4SerBuTen7DvCB64GWITEwHg6DN_VJpzbXY",
+          "mode": "list",
+          "cachedResultName": "messages",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JngLyb9I4SerBuTen7DvCB64GWITEwHg6DN_VJpzbXY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JngLyb9I4SerBuTen7DvCB64GWITEwHg6DN_VJpzbXY/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "phone",
+              "lookupValue": "={{ $('Webhook').item.json.body.messages[0].from }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1856,
+        -496
+      ],
+      "id": "c30207d1-37a4-4488-8e82-0007682a39e7",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "PHGf0kRfsi3Yl8Ks",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtener todos los items del nodo anterior (Get row(s) in sheet)\nconst items = $('Get row(s) in sheet').all();\n\n// Encontrar el item con el timestamp más alto (el último)\nlet lastItem = items[0];\nfor (const item of items) {\n  if (item.json.timestamp > lastItem.json.timestamp) {\n    lastItem = item;\n  }\n}\n\n// Timestamp del último registro\nconst lastTimestamp = lastItem.json.timestamp;\n\n// Fecha actual en segundos (Unix timestamp)\nconst nowInSeconds = Math.floor(Date.now() / 1000);\n\n// Diferencia en segundos\nconst secondsElapsed = nowInSeconds - lastTimestamp;\n\nreturn [{\n  json: {\n    last_row_number: lastItem.json.row_number,\n    last_phone: lastItem.json.phone,\n    last_text: lastItem.json.text,\n    last_timestamp: lastTimestamp,\n    current_timestamp: nowInSeconds,\n    seconds_elapsed: secondsElapsed,\n    minutes_elapsed: Math.floor(secondsElapsed / 60),\n    hours_elapsed: Math.floor(secondsElapsed / 3600),\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1680,
+        -496
+      ],
+      "id": "b2dd89c3-bb43-440d-a92a-31ab1bf75af0",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7899f61a-9f7e-4b31-a014-cbb42178d73e",
+              "leftValue": "={{ $json.seconds_elapsed }}",
+              "rightValue": 17,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1504,
+        -496
+      ],
+      "id": "cf52d8c5-51ee-4384-a823-c5ee3849b2ec",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Tomar items del nodo específico por nombre\nconst items = $('Get row(s) in sheet').all();\n\n// Ver qué viene exactamente (para debug)\nconsole.log('Total items:', items.length);\nconsole.log('Primer item:', JSON.stringify(items[0]?.json));\n\n// Ordenar por timestamp\nitems.sort((a, b) => (a.json.timestamp || 0) - (b.json.timestamp || 0));\n\n// Concatenar los textos\nconst conversation = items\n  .filter(item => item.json.text !== undefined && item.json.text !== '')\n  .map(item => item.json.text)\n  .join('\\n');\n\nreturn [{\n  json: {\n    phone: items[0]?.json.phone,\n    total_messages: items.length,\n    last_timestamp: items[items.length - 1]?.json.timestamp,\n    conversation: conversation\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -576,
+        -160
+      ],
+      "id": "ec58696f-0724-434e-af20-bb88f6f40730",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 352,
+        "width": 1344
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2400,
+        -624
+      ],
+      "typeVersion": 1,
+      "id": "5033c0cd-246e-4904-93bc-39bdca98849c",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "f0fd-2800-810-545-99e7-ada8-91e8-cf96-d581.ngrok-free.app",
+            "content-length": "323",
+            "accept": "application/json",
+            "baggage": "sentry-environment=prod,sentry-public_key=22217dc31eef5d21afad60404664acb9,sentry-trace_id=cc1898fc8ef54618a35cb74b01a47396,sentry-sample_rand=0.39399117439441667",
+            "content-type": "application/json",
+            "sentry-trace": "cc1898fc8ef54618a35cb74b01a47396-a25543ddea5ade0b",
+            "x-forwarded-for": "157.180.57.243",
+            "x-forwarded-host": "f0fd-2800-810-545-99e7-ada8-91e8-cf96-d581.ngrok-free.app",
+            "x-forwarded-proto": "https",
+            "accept-encoding": "gzip"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "messages": [
+              {
+                "id": "rJcKnhxWYhiR7.fKg9.fJQ-hZZb8gIAUMs",
+                "from_me": false,
+                "type": "text",
+                "timestamp": 1781725179,
+                "source": "mobile",
+                "starred": false,
+                "chat_id": "5491168179706@s.whatsapp.net",
+                "from": "5491168179706",
+                "text": {
+                  "body": "Estas"
+                },
+                "from_name": "Maxi"
+              }
+            ],
+            "event": {
+              "type": "messages",
+              "event": "post"
+            },
+            "channel_id": "GRNLTR-QFMPX"
+          },
+          "webhookUrl": "https://f0fd-2800-810-545-99e7-ada8-91e8-cf96-d581.ngrok-free.app/webhook/16591444-c577-4c47-b43b-a3e80151ecba",
+          "executionMode": "production"
+        }
+      }
+    ],
+    "Code in JavaScript2": [
+      {
+        "json": {
+          "phone": 5491168179706,
+          "total_messages": 14,
+          "last_timestamp": 1781725667,
+          "conversation": "Hola\nCómo\nEstás quiero pewcios\nHola\nComo\nEstas\nEstas\nHola\nComo\nEstas\nEstas\nHola\nComo\nEstas"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        []
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [],
+        []
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8b28ac1a-b15a-4351-8507-56d0956a5656",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "03a0a94de9ae8a43ae443f330bdda628353f550fef1af9bf56b9df2289de2ea9"
+  },
+  "nodeGroups": [],
+  "id": "4AKmEReurn7diiyY",
+  "tags": []
+}
