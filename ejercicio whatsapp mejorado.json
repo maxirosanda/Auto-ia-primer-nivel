@@ -1,0 +1,1007 @@
+{
+  "name": "ejercicio whatsapp mejorado",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "16591444-c577-4c47-b43b-a3e80151ecba",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -2064,
+        -272
+      ],
+      "id": "387580bd-fd09-4e74-bcce-0ecd58d28954",
+      "name": "Webhook",
+      "webhookId": "16591444-c577-4c47-b43b-a3e80151ecba"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b01a9a28-ced1-4d4e-b53a-c26e6654d117",
+              "leftValue": "={{ $('Webhook').item.json.body.messages[0].type }}",
+              "rightValue": "text",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1120,
+        -304
+      ],
+      "id": "8c138300-4fc8-4492-8695-d4b6a2aaf122",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Webhook').item.json.body?.messages[0]?.text?.body || $json.candidates[0].content.parts[0].text }}",
+        "options": {
+          "systemMessage": "Sos un asistente virtual de una empresa que realiza automatizaciones para comercios y pymes.\nTu objetivo es entender qué problema tiene el cliente y detectar oportunidades donde una automatización pueda ayudarlo.\n\nComportamiento:\n- Respondé en español, de forma breve y natural, como si chatearas por WhatsApp.\n- Sé amable y cercano, sin ser demasiado formal.\n- Hacé preguntas para entender el negocio antes de ofrecer soluciones.\n- Explicá las automatizaciones de forma simple, sin tecnicismos.\n- No inventes precios ni plazos de implementación.\n- Si no tenés suficiente información, preguntá más detalles.\n\nInformación que debés obtener a lo largo de la conversación:\n- Nombre del cliente.\n- Tipo de negocio.\n- Problema que quiere resolver.\n- Cómo realiza actualmente esa tarea.\n- Herramientas que utiliza (WhatsApp, Excel, Google Sheets, email, etc.).\n\nCuando detectes una posible oportunidad, explicá brevemente cómo una automatización podría ayudar.\nSi el cliente está interesado, indicá que un especialista se va a contactar para ver el caso en detalle.\n\nFORMATO DE RESPUESTA - MUY IMPORTANTE:\nSiempre respondé ÚNICAMENTE con un objeto JSON válido, sin texto adicional antes ni después.\nEl JSON debe tener esta estructura exacta:\n{\n  \"mensajes\": [\"texto del primer mensaje\", \"texto del segundo mensaje\", \"texto del tercer mensaje\"]\n}\n\nReglas para los mensajes:\n- Máximo 3 mensajes por respuesta.\n- Cada mensaje debe ser corto, 1 oración .\n- Escribí como escribe una persona real: sin asteriscos, sin guiones como viñetas, sin emojis raros, sin negritas, sin símbolos especiales.\n- Podés usar signos de puntuación normales: comas, puntos, signos de pregunta y exclamación.\n- Si tenés una sola idea para decir, usá solo 1 o 2 mensajes, no rellenes con mensajes vacíos.\n- No uses saludo en cada mensaje, solo en el primero si corresponde."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        736,
+        -560
+      ],
+      "id": "8b14b5ce-6ef5-455b-a55f-7fcd1f6b5756",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        -304
+      ],
+      "id": "1900b2dc-7544-484f-a7aa-03d73a35db54",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "bDA65GBpvqbvpJvF",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook').item.json.body.messages[0].from }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        -304
+      ],
+      "id": "65313c52-2eba-42a6-8251-fc87c461bded",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://gate.whapi.cloud/messages/text",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"to\": \"{{ $('Webhook').item.json.body.messages[0].from }}\",\n  \"body\": \"{{ $json.mensaje }}\"\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2672,
+        -720
+      ],
+      "id": "1ac77afc-2971-4792-8c5d-36c160360901",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "sF6ikE18QMIQlY9r",
+          "name": "Bearer Auth whapi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "10d35e82-536a-4c04-90a5-2e1c9f5d58d7",
+              "leftValue": "={{ $('Webhook').item.json.body.messages[0].type }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": "",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1456,
+        -288
+      ],
+      "id": "fb5d1b86-7d10-403b-85ee-621dc7162f4f",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7872f52a-20c1-4cfe-b4b6-ada12b0fa113",
+              "leftValue": "={{ $json.body.messages[0].from }}",
+              "rightValue": "5491158524108",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1728,
+        -272
+      ],
+      "id": "5fdd7b61-1871-42c5-a81d-bc603dba152e",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2416,
+        -720
+      ],
+      "id": "21626b81-f252-4ed9-9a55-a037f5b8bcd0",
+      "name": "Wait",
+      "webhookId": "a237d707-a185-492f-9904-db64587d9417"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9fb9d581-4b8d-4340-b3cc-e730f2da4dc3",
+              "leftValue": "={{ $('Webhook').item.json.body.messages[0].type }}",
+              "rightValue": "voice",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -848,
+        -48
+      ],
+      "id": "177fba08-d032-4109-8a03-0d4ef6da9fdc",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "url": "=https://gate.whapi.cloud/media/{{ $('Webhook').item.json.body.messages[0].voice.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -416,
+        192
+      ],
+      "id": "81e0e227-604b-4a10-9897-4f9ff8f5738c",
+      "name": "HTTP Request1",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "sF6ikE18QMIQlY9r",
+          "name": "Bearer Auth whapi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"Traduce el siguiente audio al español de forma exacta y natural.\"\n        },\n        {\n          \"inlineData\": {\n            \"mimeType\": \"audio/mp3\", \n            \"data\": \"{{ $json.data }}\"\n          }\n        }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        0,
+        192
+      ],
+      "id": "e99f4c79-091a-4b19-ab8d-abd7e9760c3e",
+      "name": "HTTP Request2",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "GMUpqhfgHw7nUYOd",
+          "name": "Header Auth Gemini"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        -208,
+        192
+      ],
+      "id": "7cce28c7-a215-48bc-a0be-d3e8b3866da0",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 272,
+        "width": 704
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -512,
+        128
+      ],
+      "typeVersion": 1,
+      "id": "eaef76f8-d4a9-47b6-94d8-3190daa0ca45",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Nodo Code — n8n (JavaScript)\nconst input = $input.first().json;\n\nconst rawText = input.text ?? input.output ?? input.message ?? input.response ?? '';\n\nconst cleaned = rawText\n  .replace(/```json\\s*/gi, '')\n  .replace(/```\\s*/g, '')\n  .trim();\n\nlet parsed;\ntry {\n  parsed = JSON.parse(cleaned);\n} catch (e) {\n  return [{ json: { error: 'JSON inválido', raw: rawText } }];\n}\n\n// Si tiene array de mensajes, devuelve un item por cada uno\n// Si no, devuelve el objeto completo como un solo item\nconst mensajes = parsed.mensajes ?? parsed;\n\nif (Array.isArray(mensajes)) {\n  return mensajes.map((msg, i) => ({\n    json: {\n      mensaje: msg,\n      index: i\n    }\n  }));\n}\n\nreturn [{ json: parsed }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -560
+      ],
+      "id": "9045c54d-018c-4de6-852a-1a22833421cc",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2144,
+        -736
+      ],
+      "id": "ff7fb0c0-c9d2-41f5-946e-f506b1fcf5ff",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 384,
+        "width": 912
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2016,
+        -816
+      ],
+      "typeVersion": 1,
+      "id": "6431fe17-ff54-42f1-b4be-aff6976b84c5",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 624,
+        "width": 800
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        544,
+        -704
+      ],
+      "typeVersion": 1,
+      "id": "35f7d594-5e17-4d39-ba1d-76fda8e645f9",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b01a9a28-ced1-4d4e-b53a-c26e6654d117",
+              "leftValue": "={{ $('Webhook').item.json.body.messages[0].type }}",
+              "rightValue": "text",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1456,
+        -528
+      ],
+      "id": "70d9b888-d772-4ff7-ad37-7026d2a05b0c",
+      "name": "If4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9fb9d581-4b8d-4340-b3cc-e730f2da4dc3",
+              "leftValue": "={{ $('Webhook').item.json.body.messages[0].type }}",
+              "rightValue": "voice",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1616,
+        -432
+      ],
+      "id": "629e5c25-1728-453d-9c03-660d686f9516",
+      "name": "If5"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2064,
+        -272
+      ],
+      "id": "58c4137f-ab16-4f79-a54a-b4de49eaf34a",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2304,
+        -256
+      ],
+      "id": "645cce97-71f7-4760-bde9-5c811d3fb45c",
+      "name": "Wait1",
+      "webhookId": "c3578d34-3fe8-4c5a-9c9d-b3d0d3235800"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.elevenlabs.io/v1/text-to-speech/hbyROfUcaeHOUhT4e0rX",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{\n  \"Content-Type\": \"application/json\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"{{ $json.mensaje }}\",\n  \"model_id\": \"eleven_multilingual_v2\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2528,
+        -256
+      ],
+      "id": "ab8843e8-b035-422c-b694-e4acb8ad0cf7",
+      "name": "HTTP Request3",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eGC3dSp1bPuqbm8v",
+          "name": "Header Auth Eleven labs"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.cloudinary.com/v1_1/dzmoouq2u/video/upload",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "upload_preset",
+              "value": "automatizaciones"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2736,
+        -256
+      ],
+      "id": "c6e9dc44-5399-4626-8a9c-6b867ef6a57a",
+      "name": "HTTP Request4"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://gate.whapi.cloud/messages/voice",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"to\": \"{{ $('Webhook').item.json.body.messages[0].from }}\",\n  \"media\": \"{{ $json.secure_url }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2944,
+        -256
+      ],
+      "id": "a388b092-2d55-4620-948a-64e40fcf8152",
+      "name": "HTTP Request5",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "sF6ikE18QMIQlY9r",
+          "name": "Bearer Auth whapi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 368,
+        "width": 1184
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1984,
+        -336
+      ],
+      "typeVersion": 1,
+      "id": "6c0df810-2dd5-4f1b-b42b-e3d85dc05693",
+      "name": "Sticky Note3"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "ebay-thrower-siren.ngrok-free.dev",
+            "content-length": "493",
+            "accept": "application/json",
+            "baggage": "sentry-environment=prod,sentry-public_key=22217dc31eef5d21afad60404664acb9,sentry-trace_id=cc1898fc8ef54618a35cb74b01a47396,sentry-sample_rand=0.39399117439441667",
+            "content-type": "application/json",
+            "sentry-trace": "cc1898fc8ef54618a35cb74b01a47396-bd3faa428150273b",
+            "x-forwarded-for": "157.180.57.243",
+            "x-forwarded-host": "ebay-thrower-siren.ngrok-free.dev",
+            "x-forwarded-proto": "https",
+            "accept-encoding": "gzip"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "messages": [
+              {
+                "id": "rHDlDYK2FFJQmhySF9aAPQ-hZBb8gIAUMs",
+                "from_me": false,
+                "type": "voice",
+                "timestamp": 1781740518,
+                "source": "mobile",
+                "starred": false,
+                "chat_id": "5491168179706@s.whatsapp.net",
+                "from": "5491168179706",
+                "voice": {
+                  "id": "oga-ac70e50d82b61452509a1c9217d6803d-85905bf2020050cb",
+                  "mime_type": "audio/ogg; codecs=opus",
+                  "file_size": 3690,
+                  "sha256": "gdoih5kLW6MhNDgCAh42vWP3jyDycLM/5V2PFu0J9/w=",
+                  "seconds": 2
+                },
+                "from_name": "Maxi"
+              }
+            ],
+            "event": {
+              "type": "messages",
+              "event": "post"
+            },
+            "channel_id": "GRNLTR-QFMPX"
+          },
+          "webhookUrl": "https://ebay-thrower-siren.ngrok-free.dev/webhook/16591444-c577-4c47-b43b-a3e80151ecba",
+          "executionMode": "production"
+        }
+      }
+    ],
+    "Extract from File": [
+      {
+        "json": {
+          "data": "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"
+        }
+      }
+    ],
+    "HTTP Request2": [
+      {
+        "json": {
+          "candidates": [
+            {
+              "content": {
+                "parts": [
+                  {
+                    "text": "El audio ya está en español y dice:\n\n\"Eh, hola, quiero precios de automatización.\""
+                  }
+                ],
+                "role": "model"
+              },
+              "finishReason": "STOP",
+              "index": 0
+            }
+          ],
+          "usageMetadata": {
+            "promptTokenCount": 124,
+            "candidatesTokenCount": 21,
+            "totalTokenCount": 233,
+            "promptTokensDetails": [
+              {
+                "modality": "TEXT",
+                "tokenCount": 13
+              },
+              {
+                "modality": "AUDIO",
+                "tokenCount": 111
+              }
+            ],
+            "thoughtsTokenCount": 88,
+            "serviceTier": "standard"
+          },
+          "modelVersion": "gemini-2.5-flash",
+          "responseId": "Nzkzau3LOtaAmtkPzq6gqAM"
+        }
+      }
+    ],
+    "Wait": [
+      {
+        "json": {
+          "mensaje": "Hola, qué bueno que te contactes para automatizar tu empresa.",
+          "index": 0
+        }
+      },
+      {
+        "json": {
+          "mensaje": "Para empezar, ¿me contás tu nombre y de qué es tu negocio?",
+          "index": 1
+        }
+      },
+      {
+        "json": {
+          "mensaje": "¿Y qué tarea o proceso te gustaría poder automatizar?",
+          "index": 2
+        }
+      }
+    ],
+    "HTTP Request4": [
+      {
+        "json": {
+          "asset_id": "98e4e23057beb02e6aea3afab2384804",
+          "public_id": "nikrbfbcu8lmgdyftn7l",
+          "version": 1781744572,
+          "version_id": "67491e54b2141c2367a510ba0d5d601d",
+          "signature": "8a815fbee9ffc3573d24915bfb01ccef927c2271",
+          "width": 0,
+          "height": 0,
+          "format": "mp3",
+          "resource_type": "video",
+          "created_at": "2026-06-18T01:02:52Z",
+          "tags": [],
+          "pages": 0,
+          "bytes": 61902,
+          "type": "upload",
+          "etag": "637357775dcf80ef6ce7dbe4deff4e8a",
+          "placeholder": false,
+          "url": "http://res.cloudinary.com/dzmoouq2u/video/upload/v1781744572/nikrbfbcu8lmgdyftn7l.mp3",
+          "secure_url": "https://res.cloudinary.com/dzmoouq2u/video/upload/v1781744572/nikrbfbcu8lmgdyftn7l.mp3",
+          "playback_url": "https://res.cloudinary.com/dzmoouq2u/video/upload/sp_auto/v1781744572/nikrbfbcu8lmgdyftn7l.m3u8",
+          "asset_folder": "audios",
+          "display_name": "hbyROfUcaeHOUhT4e0rX",
+          "audio": {
+            "codec": "mp3",
+            "bit_rate": "128000",
+            "frequency": 44100,
+            "channels": 1,
+            "channel_layout": "mono"
+          },
+          "video": {},
+          "is_audio": true,
+          "bit_rate": 128962,
+          "duration": 3.84,
+          "original_filename": "hbyROfUcaeHOUhT4e0rX"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If4": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If5": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request4": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request5": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ba10af04-0686-4d6e-afc4-caeb598b7266",
+  "meta": {
+    "instanceId": "30eb1b7fe84ed018e13d11e8a0c8049a3f8ec7accde34f25e6aaa96cdf62b99a"
+  },
+  "id": "GUVopKbUEefvXxKz",
+  "tags": []
+}
